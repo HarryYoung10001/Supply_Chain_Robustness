@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ETO 半导体供应链公司网络</title>
+<title>ETO 半导体供应链地图</title>
 <style>
   :root {
     color-scheme: light;
@@ -30,23 +30,35 @@
   .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 315px); gap: 12px; align-items: start; }
   .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
   .toolbar { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; padding: 9px 10px; gap: 8px; }
-  #stage-nav, #countries, .supplier-list { display: flex; flex-wrap: wrap; gap: 5px; }
+  #stage-nav, #countries, .supplier-list, .map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .nav-button, .detail-button, #candidate-toggle { border: 1px solid #c6d8dc; border-radius: 7px; background: white; padding: 4px 8px; font-size: 12px; }
-  .nav-button:hover, .detail-button:hover, #candidate-toggle:not(:disabled):hover, #candidate-toggle[aria-pressed=true] { background: #e4f3ee; border-color: #86b9af; }
+  .nav-button:hover, .nav-button[aria-pressed=true], .detail-button:hover, #candidate-toggle:not(:disabled):hover, #candidate-toggle[aria-pressed=true] { background: #e4f3ee; border-color: #86b9af; }
   #candidate-toggle:disabled { cursor: default; opacity: .55; }
-  .graph-scroll { height: clamp(465px, 73vh, 815px); overflow: auto; background: #eaf1f3; border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; scrollbar-color: #95abb2 #edf3f4; }
-  #board { position: relative; isolation: isolate; min-width: 1010px; display: grid; grid-template-columns: .96fr 1.14fr 1fr .97fr; align-items: start; padding: 0 10px 12px; gap: 10px; }
-  .stage { position: relative; min-width: 0; background: #f3f7f8; padding: 0 7px 7px; border-radius: 0 0 9px 9px; }
-  .stage-heading { background: #e7f0f2; border-bottom: 1px solid #cfdee3; position: sticky; z-index: 4; top: 0; min-height: 50px; padding: 9px 5px 7px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .stage-heading span { color: var(--muted); font-size: 10px; white-space: nowrap; }
-  .stage[data-stage=unplaced] .stage-heading { background: #f2ece2; border-color: #e2d6c4; }
-  .process { background: var(--process-bg); border: 1px solid var(--process-border); padding: 7px; border-radius: 9px; margin-top: 8px; }
-  .process-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 0 1px 6px; }
-  .process-heading span { font-size: 10px; color: var(--muted); white-space: nowrap; }
-  .product { margin-top: 5px; padding: 6px 7px; background: #fff; border: 1px solid #d4e0e3; border-radius: 7px; }
+  #map-scale { font-size: 11px; color: var(--muted); min-width: 34px; }
+  .graph-scroll { position: relative; height: clamp(490px, 73vh, 815px); overflow: hidden; border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; background: radial-gradient(circle, #bfcfd2 1px, transparent 1.2px) 0 0 / 20px 20px, #eaf1f2; cursor: grab; touch-action: none; }
+  .graph-scroll.dragging { cursor: grabbing; user-select: none; }
+  #board { position: absolute; inset: 0 auto auto 0; isolation: isolate; transform-origin: 0 0; }
+  .stage { position: absolute; width: var(--region-width); padding: 38px 42px 43px; border: 2px solid var(--region-line); background: var(--region-fill); border-radius: 100px 138px 106px 142px; box-shadow: inset 0 0 0 9px #ffffff49; }
+  .stage[data-stage=S1] { --region-width: 870px; --region-fill: #d9e9f1; --region-line: #93b6ca; }
+  .stage[data-stage=S2] { --region-width: 1850px; --region-fill: #dbede4; --region-line: #8bb9a3; border-radius: 154px 123px 175px 131px; }
+  .stage[data-stage=S3] { --region-width: 1200px; --region-fill: #e9e4f6; --region-line: #ada0cb; border-radius: 125px 151px 96px 140px; }
+  .stage[data-stage=unplaced] { --region-width: 930px; --region-fill: #f2e8d8; --region-line: #c5ac80; border-radius: 102px 154px 113px 95px; }
+  .stage-heading { margin: 0 15px 17px; display: flex; align-items: baseline; gap: 14px; }
+  .stage-heading h2 { font-size: 51px; font-weight: 780; line-height: 1.2; letter-spacing: -.045em; }
+  .stage-heading span { color: var(--muted); font-size: 17px; white-space: nowrap; }
+  .process-grid { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .stage[data-stage=S2] .process-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stage[data-stage=S3] .process-grid { grid-template-columns: 1.7fr 1fr; }
+  .stage[data-stage=unplaced] .process-grid { grid-template-columns: minmax(0, 1fr); }
+  .process { background: var(--process-bg); border: 2px solid var(--process-border); padding: 13px; border-radius: 26px 35px 28px 31px; }
+  .process-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 0 7px 7px; }
+  .process-heading h3 { font-size: 22px; }
+  .process-heading span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .product-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(162px, 1fr)); gap: 6px; align-items: start; }
+  .product { min-width: 0; padding: 7px 8px; background: #fff; border: 1px solid #bdcfd4; border-radius: 9px; }
   .product.selected-product { outline: 2px solid var(--accent); outline-offset: -2px; }
   .product-header { display: flex; align-items: start; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
   .product-label { border: 0; padding: 0; font: 700 12px/1.3 "Segoe UI", "Microsoft YaHei", sans-serif; text-align: left; background: none; overflow-wrap: anywhere; }
@@ -60,7 +72,7 @@
   .company.connected { box-shadow: 0 0 0 1px var(--edge); }
   .empty-product { margin: 0; font-size: 11px; color: var(--muted); }
   #candidate-edges { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: hidden; }
-  .candidate-edge { fill: none; stroke: var(--edge); stroke-width: 1.7; stroke-dasharray: 6 4; opacity: .64; pointer-events: stroke; cursor: pointer; }
+  .candidate-edge { fill: none; stroke: var(--edge); stroke-width: 1.25; stroke-dasharray: 5 4; opacity: .53; pointer-events: stroke; cursor: pointer; vector-effect: non-scaling-stroke; }
   .candidate-edge:hover, .candidate-edge.active { opacity: 1; stroke-width: 2.8; }
   .side { display: grid; gap: 10px; }
   .side section { padding: 12px 13px; }
@@ -102,8 +114,8 @@
   <header>
     <div>
       <p class="eyebrow">ETO / SEMICONDUCTOR SUPPLY CHAIN</p>
-      <h1>半导体供应链公司网络</h1>
-      <p class="subtitle">按阶段、工序和产品查看供给企业。公司颜色对应母公司总部归属。</p>
+      <h1>半导体供应链地图</h1>
+      <p class="subtitle">拖拽地图，滚动缩放。区域对应生产阶段，节点颜色对应母公司总部归属。</p>
     </div>
     <dl class="totals">
       <div><dt>企业或组织</dt><dd id="company-count"></dd></div>
@@ -112,12 +124,19 @@
     </dl>
   </header>
   <div class="workspace">
-    <section class="panel" aria-label="供应链分组图">
+    <section class="panel" aria-label="供应链地图">
       <div class="toolbar">
         <nav id="stage-nav" aria-label="跳转到阶段"></nav>
-        <button id="candidate-toggle" type="button" aria-pressed="false" disabled>显示候选连线</button>
+        <div class="map-tools">
+          <button id="zoom-out" class="nav-button" type="button" aria-label="缩小">−</button>
+          <button id="zoom-in" class="nav-button" type="button" aria-label="放大">+</button>
+          <button id="fit-map" class="nav-button" type="button">全图</button>
+          <span id="map-scale" aria-label="当前缩放"></span>
+          <button id="all-candidates" class="nav-button" type="button" aria-pressed="false"></button>
+          <button id="candidate-toggle" type="button" aria-pressed="false" disabled>显示候选连线</button>
+        </div>
       </div>
-      <div class="graph-scroll" id="graph-scroll" tabindex="0" aria-label="可滚动的供应链分组图">
+      <div class="graph-scroll" id="graph-scroll" tabindex="0" aria-label="可拖拽和缩放的供应链地图">
         <div id="board">
           <svg id="candidate-edges" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
@@ -186,7 +205,9 @@
     byCompany.get(link.source).push(index);
     byCompany.get(link.target).push(index);
   });
-  const state = {company: null, placement: null, showEdges: false, focusedEdge: null};
+  const state = {company: null, placement: null, showEdges: false, showAllEdges: false, focusedEdge: null};
+  const camera = {x: 0, y: 0, scale: 1, fitting: true};
+  let dragging;
   let activeResults = [];
   let renderFrame;
   $("company-count").textContent = Object.keys(companies).length;
@@ -228,16 +249,71 @@
     map.get(id).push(position);
   }
 
-  function focusBoard(element, top = false) {
-    if (!element) return;
-    const rect = element.getBoundingClientRect(), windowRect = viewport.getBoundingClientRect();
-    const x = rect.left - windowRect.left + viewport.scrollLeft;
-    const y = rect.top - windowRect.top + viewport.scrollTop;
-    viewport.scrollTo({
-      left: Math.max(0, x - (top ? 8 : (viewport.clientWidth - rect.width) / 2)),
-      top: Math.max(0, y - (top ? 0 : Math.min(105, viewport.clientHeight / 3))),
-      behavior: "instant",
+  function mapBounds(node) {
+    const rect = node.getBoundingClientRect(), world = board.getBoundingClientRect();
+    return {
+      x: (rect.left - world.left) / camera.scale, y: (rect.top - world.top) / camera.scale,
+      width: rect.width / camera.scale, height: rect.height / camera.scale,
+    };
+  }
+
+  function fitScale(width, height) {
+    return Math.min((viewport.clientWidth - 28) / width, (viewport.clientHeight - 28) / height, 1.2);
+  }
+
+  function setCamera(scale, x, y, fitting = false) {
+    const keepVisible = (offset, extent, frame) => Math.max(28 - extent, Math.min(frame - 28, offset));
+    Object.assign(camera, {
+      scale,
+      x: keepVisible(x, board.offsetWidth * scale, viewport.clientWidth),
+      y: keepVisible(y, board.offsetHeight * scale, viewport.clientHeight),
+      fitting,
     });
+    board.style.transform = "translate(" + camera.x + "px," + camera.y + "px) scale(" + scale + ")";
+    $("map-scale").textContent = Math.round(scale * 100) + "%";
+  }
+
+  function centerOn(bounds, scale, fitting = false) {
+    setCamera(scale, viewport.clientWidth / 2 - (bounds.x + bounds.width / 2) * scale,
+      viewport.clientHeight / 2 - (bounds.y + bounds.height / 2) * scale, fitting);
+  }
+
+  function fitMap() {
+    const width = board.offsetWidth, height = board.offsetHeight;
+    centerOn({x: 0, y: 0, width, height}, fitScale(width, height), true);
+  }
+
+  function focusBoard(node, isRegion = false) {
+    if (!node) return;
+    const bounds = mapBounds(node);
+    const scale = isRegion ? fitScale(bounds.width, bounds.height) : Math.max(camera.scale, 1.05);
+    centerOn(bounds, scale);
+  }
+
+  function zoomMap(factor, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+    const minimum = fitScale(board.offsetWidth, board.offsetHeight) * .85;
+    const next = Math.max(minimum, Math.min(2.25, camera.scale * factor));
+    const ratio = next / camera.scale;
+    setCamera(next, x + (camera.x - x) * ratio, y + (camera.y - y) * ratio);
+  }
+
+  function layOutRegions() {
+    const region = {};
+    for (const section of board.querySelectorAll(".stage")) region[section.dataset.stage] = section;
+    const gap = 77;
+    const fabX = Math.max(region.S1.offsetWidth, region.unplaced.offsetWidth) + gap + 44;
+    const places = [
+      [region.S1, 44, 180],
+      [region.S2, fabX, 40],
+      [region.S3, fabX + region.S2.offsetWidth + gap, 176],
+      [region.unplaced, 21, 180 + region.S1.offsetHeight + gap],
+    ];
+    for (const [node, x, y] of places) {
+      node.style.left = x + "px";
+      node.style.top = y + "px";
+    }
+    board.style.width = Math.max(...places.map(([node, x]) => x + node.offsetWidth)) + 44 + "px";
+    board.style.height = Math.max(...places.map(([node, , y]) => y + node.offsetHeight)) + 44 + "px";
   }
 
   function addCompany(position, companyId) {
@@ -276,12 +352,13 @@
 
   function populateBoard() {
     for (const stage of stages) {
-      const column = element("section", "", "stage");
-      column.dataset.stage = stage.id;
+      const territory = element("section", "", "stage");
+      territory.dataset.stage = stage.id;
       const heading = element("div", "", "stage-heading");
       heading.append(element("h2", stage.name), element("span", stage.id === "unplaced" ?
         stage.processes[0].products.length + " 类产品" : stage.processes.length + " 个工序"));
-      column.append(heading);
+      const processGrid = element("div", "", "process-grid");
+      territory.append(heading, processGrid);
       for (const process of stage.processes) {
         const processArea = element("section", "", "process");
         processArea.dataset.processId = process.id;
@@ -294,14 +371,14 @@
           title.append(element("h3", process.name), element("span", process.products.length + " 类产品"));
           processArea.append(title);
         }
-        for (const placement of process.products) processArea.append(productCard(placement, processes.get(process.id)));
-        if (!process.products.length) processArea.append(element("p", "暂无可归组的产品", "empty-product"));
-        column.append(processArea);
+        const productGrid = element("div", "", "product-grid");
+        for (const placement of process.products) productGrid.append(productCard(placement, processes.get(process.id)));
+        if (!process.products.length) productGrid.append(element("p", "暂无可归组的产品", "empty-product"));
+        processArea.append(productGrid);
+        processGrid.append(processArea);
       }
-      board.append(column);
-      $("stage-nav").append(button(stage.name, "nav-button", () => {
-        viewport.scrollTo({left: Math.max(0, column.offsetLeft - 7), top: 0, behavior: "instant"});
-      }));
+      board.append(territory);
+      $("stage-nav").append(button(stage.name, "nav-button", () => focusBoard(territory, true)));
     }
   }
 
@@ -456,6 +533,33 @@
     refresh();
   }
 
+  function updateAllButton() {
+    const toggle = $("all-candidates");
+    toggle.textContent = (state.showAllEdges ? "隐藏全部候选" : "显示全部候选") + "（" + candidates.length + "）";
+    toggle.setAttribute("aria-pressed", state.showAllEdges);
+  }
+
+  function toggleAllEdges() {
+    state.showAllEdges = !state.showAllEdges;
+    state.focusedEdge = null;
+    updateAllButton();
+    if (state.showAllEdges) fitMap();
+    if (state.placement) refresh();
+    else scheduleEdges();
+  }
+
+  function focusEdge(index) {
+    const edge = candidates[index];
+    if (state.company !== edge.source && state.company !== edge.target) {
+      select(edge.source, positionFor(edge.source, edge.upstream));
+    }
+    if (!state.showEdges) {
+      state.showEdges = true;
+      refresh();
+    }
+    describeCandidate(index, true);
+  }
+
   function anchor(id, productId) {
     const node = positionFor(id, productId).nodes.get(id);
     node.classList.add("connected");
@@ -465,23 +569,25 @@
   function drawEdges() {
     $("edge-paths").replaceChildren();
     board.querySelectorAll(".company.connected").forEach(node => node.classList.remove("connected"));
-    if (!state.showEdges || !state.company) return;
+    const visible = state.showAllEdges ? candidates.keys() :
+      state.showEdges && state.company ? byCompany.get(state.company) : [];
     const frame = board.getBoundingClientRect();
-    for (const index of byCompany.get(state.company)) {
+    for (const index of visible) {
       if (state.focusedEdge !== null && state.focusedEdge !== index) continue;
       const edge = candidates[index];
       const start = anchor(edge.source, edge.upstream), end = anchor(edge.target, edge.downstream);
       const leftward = start.left > end.left;
-      const x1 = (leftward ? start.left : start.right) - frame.left;
-      const x2 = (leftward ? end.right : end.left) - frame.left;
-      const y1 = start.top + start.height / 2 - frame.top, y2 = end.top + end.height / 2 - frame.top;
+      const x1 = ((leftward ? start.left : start.right) - frame.left) / camera.scale;
+      const x2 = ((leftward ? end.right : end.left) - frame.left) / camera.scale;
+      const y1 = (start.top + start.height / 2 - frame.top) / camera.scale;
+      const y2 = (end.top + end.height / 2 - frame.top) / camera.scale;
       const midpoint = (x1 + x2) / 2;
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", ["M", x1, y1, "C", midpoint, y1, midpoint, y2, x2, y2].join(" "));
       path.setAttribute("marker-end", "url(#candidate-arrow)");
       path.setAttribute("class", index === state.focusedEdge ? "candidate-edge active" : "candidate-edge");
       path.dataset.candidate = index;
-      path.addEventListener("click", () => describeCandidate(index, true));
+      path.addEventListener("click", () => focusEdge(index));
       $("edge-paths").append(path);
     }
   }
@@ -536,8 +642,42 @@
     if (event.key === "Escape") $("results").replaceChildren();
   });
   $("candidate-toggle").addEventListener("click", toggleEdges);
+  $("all-candidates").addEventListener("click", toggleAllEdges);
+  $("zoom-in").addEventListener("click", () => zoomMap(1.3));
+  $("zoom-out").addEventListener("click", () => zoomMap(1 / 1.3));
+  $("fit-map").addEventListener("click", fitMap);
+  viewport.addEventListener("wheel", event => {
+    event.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    zoomMap(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX - rect.left, event.clientY - rect.top);
+  }, {passive: false});
+  viewport.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || event.target.closest("button, a, .candidate-edge")) return;
+    dragging = {id: event.pointerId, x: event.clientX - camera.x, y: event.clientY - camera.y};
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add("dragging");
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (dragging?.id === event.pointerId) setCamera(camera.scale, event.clientX - dragging.x, event.clientY - dragging.y);
+  });
+  viewport.addEventListener("lostpointercapture", () => {
+    dragging = null;
+    viewport.classList.remove("dragging");
+  });
+  viewport.addEventListener("keydown", event => {
+    if (event.target !== viewport) return;
+    const delta = {ArrowLeft: [65, 0], ArrowRight: [-65, 0], ArrowUp: [0, 65], ArrowDown: [0, -65]}[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    setCamera(camera.scale, camera.x + delta[0], camera.y + delta[1]);
+  });
   populateBoard();
-  new ResizeObserver(scheduleEdges).observe(board);
+  layOutRegions();
+  fitMap();
+  updateAllButton();
+  new ResizeObserver(() => {
+    if (camera.fitting) fitMap();
+  }).observe(viewport);
 </script>
 </body>
 </html>
